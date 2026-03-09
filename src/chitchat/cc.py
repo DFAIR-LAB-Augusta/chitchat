@@ -34,7 +34,7 @@ from sklearn.preprocessing import normalize
 
 os.environ['TF_CPP_MIN_LOG_LEVEL'] = '3'
 # Force CPU for embeddings (more stable)
-os.environ['CUDA_VISIBLE_DEVICES'] = ''
+os.environ['CUDA_VISIBLE_DEVICES'] = ''  # Bruh
 
 # Install only what we need — avoid pulling in tensorflow
 # !pip install -q chitchat-dataset fastembed scikit-learn umap-learn hdbscan gensim wordcloud
@@ -76,9 +76,48 @@ def clean_text(text):
     return re.sub(r'\s+', ' ', text).strip()
 
 
-chat_sw = set(
-    'yeah ya yea yep nah haha hahaha lol lmao ok okay hey hi hello bye goodbye oh um hmm hmmm ah uh gonna wanna gotta kinda sorta dont didnt doesnt isnt wasnt wouldnt couldnt im ive ve ll re id'.split()  # noqa: E501
-)
+chat_sw = set([
+    'yeah',
+    'ya',
+    'yea',
+    'yep',
+    'nah',
+    'haha',
+    'hahaha',
+    'lol',
+    'lmao',
+    'ok',
+    'okay',
+    'hey',
+    'hi',
+    'hello',
+    'bye',
+    'goodbye',
+    'oh',
+    'um',
+    'hmm',
+    'hmmm',
+    'ah',
+    'uh',
+    'gonna',
+    'wanna',
+    'gotta',
+    'kinda',
+    'sorta',
+    'dont',
+    'didnt',
+    'doesnt',
+    'isnt',
+    'wasnt',
+    'wouldnt',
+    'couldnt',
+    'im',
+    'ive',
+    've',
+    'll',
+    're',
+    'id',
+])
 all_stopwords = set(ENGLISH_STOP_WORDS) | chat_sw
 
 df['clean_text'] = df['chat_text'].apply(clean_text)
