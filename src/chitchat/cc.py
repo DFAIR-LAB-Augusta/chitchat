@@ -22,10 +22,12 @@ from sklearn.cluster import MiniBatchKMeans
 from sklearn.decomposition import TruncatedSVD
 from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS, TfidfVectorizer
 from sklearn.metrics import (
+    adjusted_mutual_info_score,
     adjusted_rand_score,
     calinski_harabasz_score,
     completeness_score,
     davies_bouldin_score,
+    fowlkes_mallows_score,
     homogeneity_score,
     normalized_mutual_info_score,
     silhouette_score,
@@ -291,6 +293,31 @@ def compute_all_metrics(labels, X_embed, gt_labels, km36_labels, X_in):
         dist = Counter(gt_labels[m])
         purs.append(dist.most_common(1)[0][1] / m.sum())
         szs.append(m.sum())
+    ami = adjusted_mutual_info_score(gt_labels[mask], labels[mask])
+    fmi = fowlkes_mallows_score(gt_labels[mask], labels[mask])
+
+    cluster_sizes = [np.sum(labels == cid) for cid in set(labels) if cid != -1]
+    largest_cluster_pct = max(cluster_sizes) / len(labels) if cluster_sizes else 0
+    mean_cluster_size = float(np.mean(cluster_sizes)) if cluster_sizes else 0
+    median_cluster_size = float(np.median(cluster_sizes)) if cluster_sizes else 0
+
+    prompt_fragmentation = []
+    for p in np.unique(gt_labels):
+        m = gt_labels == p
+        assigned = labels[m]
+        assigned = assigned[assigned >= 0]
+        prompt_fragmentation.append(len(set(assigned)))
+
+    mean_prompt_fragmentation = float(np.mean(prompt_fragmentation)) if prompt_fragmentation else 0
+
+    cluster_contamination = []
+    for cid in set(labels):
+        if cid == -1:
+            continue
+        m = labels == cid
+        cluster_contamination.append(len(set(gt_labels[m])))
+
+    mean_cluster_contamination = float(np.mean(cluster_contamination)) if cluster_contamination else 0
     return {
         'nc': nc,
         'nn': nn,
@@ -299,15 +326,22 @@ def compute_all_metrics(labels, X_embed, gt_labels, km36_labels, X_in):
         'ch': ch,
         'db': db,
         'ari': ari,
+        'ami': ami,
         'nmi': nmi,
         'vm': vm,
         'hom': hom,
         'comp': comp,
+        'fmi': fmi,
         'km_ari': km_ari,
         'km_nmi': km_nmi,
         'mean_pur': np.mean(purs) if purs else 0,
         'wt_pur': np.average(purs, weights=szs) if purs else 0,
         'hi_pur': sum(1 for p in purs if p >= 0.7),
+        'largest_cluster_pct': largest_cluster_pct,
+        'mean_cluster_size': mean_cluster_size,
+        'median_cluster_size': median_cluster_size,
+        'mean_prompt_fragmentation': mean_prompt_fragmentation,
+        'mean_cluster_contamination': mean_cluster_contamination,
     }
 
 
@@ -411,14 +445,8 @@ axes[4].set_xlabel('UMAP-1')
 
 fig.suptitle('4-Method Comparison: Blind Clustering vs Ground Truth', fontsize=14, fontweight='bold', y=1.03)
 
-fig.suptitle(
-    'Head-to-Head: All 4 Methods',
-    fontsize=14,
-    fontweight='bold',
-    y=1.03,
-)
 plt.tight_layout()
-fig.savefig(str(FIG_DIR / 'head_to_head_all_4_methods.png'), dpi=300, bbox_inches='tight')
+fig.savefig(str(FIG_DIR / '4method_comparison_vs_ground_truth.png'), dpi=300, bbox_inches='tight')
 plt.show()
 plt.close(fig)
 
