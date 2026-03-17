@@ -33,7 +33,7 @@ from sklearn.metrics import (
 )
 from sklearn.preprocessing import normalize
 
-FIG_DIR = Path("./figs")
+FIG_DIR = Path('./figs')
 FIG_DIR.mkdir(parents=True, exist_ok=True)
 
 os.environ['TF_CPP_MIN_LOG_LEVEL'] = '3'
@@ -126,8 +126,7 @@ chat_sw = set([
 all_stopwords = set(ENGLISH_STOP_WORDS) | chat_sw
 
 df['clean_text'] = df['chat_text'].apply(clean_text)
-df['tokens'] = df['clean_text'].apply(
-    lambda x: [w for w in x.split() if w not in all_stopwords and len(w) > 1])
+df['tokens'] = df['clean_text'].apply(lambda x: [w for w in x.split() if w not in all_stopwords and len(w) > 1])
 df['word_count'] = df['tokens'].apply(len)
 df = df[df['word_count'] >= 10].reset_index(drop=True)
 
@@ -144,8 +143,7 @@ jina_model = TextEmbedding('jinaai/jina-embeddings-v2-small-en')
 
 # Encode in batches to manage memory
 print('Encoding conversations...')
-jina_vecs = np.array(list(jina_model.embed(
-    df['chat_text'].tolist(), batch_size=32)))
+jina_vecs = np.array(list(jina_model.embed(df['chat_text'].tolist(), batch_size=32)))
 jina_vecs = normalize(jina_vecs)
 print(f'  Jina v2: {jina_vecs.shape}, Time: {time.time() - t0:.1f}s')
 
@@ -160,8 +158,7 @@ t0 = time.time()
 minilm_model = TextEmbedding('sentence-transformers/all-MiniLM-L6-v2')
 
 print('Encoding conversations...')
-minilm_vecs = np.array(list(minilm_model.embed(
-    df['chat_text'].tolist(), batch_size=32)))
+minilm_vecs = np.array(list(minilm_model.embed(df['chat_text'].tolist(), batch_size=32)))
 minilm_vecs = normalize(minilm_vecs)
 print(f'  MiniLM: {minilm_vecs.shape}, Time: {time.time() - t0:.1f}s')
 
@@ -186,8 +183,7 @@ t0 = time.time()
 # Tokenize individual messages for training
 all_msg_tokens = []
 for text in all_msg_texts:
-    tokens = [w for w in clean_text(text).split(
-    ) if w not in all_stopwords and len(w) > 1]
+    tokens = [w for w in clean_text(text).split() if w not in all_stopwords and len(w) > 1]
     if len(tokens) >= 3:
         all_msg_tokens.append(tokens)
 
@@ -230,8 +226,7 @@ svd1 = TruncatedSVD(n_components=1, random_state=42)
 svd1.fit(X_sif)
 X_sif = X_sif - X_sif.dot(svd1.components_.T).dot(svd1.components_)
 sif_vecs = normalize(X_sif)
-print(
-    f'  W2V-SIF: {sif_vecs.shape}, Vocab: {len(w2v.wv):,}, Time: {time.time() - t0:.1f}s')
+print(f'  W2V-SIF: {sif_vecs.shape}, Vocab: {len(w2v.wv):,}, Time: {time.time() - t0:.1f}s')
 
 # Free W2V model
 del w2v, all_msg_tokens, all_msg_texts
@@ -255,10 +250,8 @@ for name, X_in in embeddings.items():
     print(f'{"=" * 50}')
     t0 = time.time()
 
-    uc = umap.UMAP(n_components=15, n_neighbors=30, min_dist=0.0,
-                   metric='cosine', random_state=42).fit_transform(X_in)
-    uv = umap.UMAP(n_components=2, n_neighbors=30, min_dist=0.15,
-                   metric='cosine', random_state=42).fit_transform(X_in)
+    uc = umap.UMAP(n_components=15, n_neighbors=30, min_dist=0.0, metric='cosine', random_state=42).fit_transform(X_in)
+    uv = umap.UMAP(n_components=2, n_neighbors=30, min_dist=0.15, metric='cosine', random_state=42).fit_transform(X_in)
 
     labels = hdbscan.HDBSCAN(
         min_cluster_size=30, min_samples=10, metric='euclidean', cluster_selection_method='eom'
@@ -266,14 +259,11 @@ for name, X_in in embeddings.items():
     nc = len(set(labels)) - (1 if -1 in labels else 0)
     nn = (labels == -1).sum()
 
-    km36 = MiniBatchKMeans(n_clusters=36, random_state=42,
-                           batch_size=1000, n_init=10)
+    km36 = MiniBatchKMeans(n_clusters=36, random_state=42, batch_size=1000, n_init=10)
     km36_labels = km36.fit_predict(X_in)
 
-    results[name] = {'X_in': X_in, 'X_uc': uc, 'X_2d': uv,
-                     'labels': labels, 'km36': km36_labels, 'nc': nc, 'nn': nn}
-    print(
-        f'  Clusters: {nc}, Noise: {nn} ({nn / len(labels):.1%}), Time: {time.time() - t0:.1f}s')
+    results[name] = {'X_in': X_in, 'X_uc': uc, 'X_2d': uv, 'labels': labels, 'km36': km36_labels, 'nc': nc, 'nn': nn}
+    print(f'  Clusters: {nc}, Noise: {nn} ({nn / len(labels):.1%}), Time: {time.time() - t0:.1f}s')
 
 
 gt = df['_gt_label'].values
@@ -283,12 +273,9 @@ def compute_all_metrics(labels, X_embed, gt_labels, km36_labels, X_in):
     mask = labels >= 0
     nc = len(set(labels)) - (1 if -1 in labels else 0)
     nn = (labels == -1).sum()
-    sil = silhouette_score(X_embed[mask], labels[mask]) if mask.sum(
-    ) > 1 and len(set(labels[mask])) > 1 else 0
-    ch = calinski_harabasz_score(X_embed[mask], labels[mask]) if mask.sum(
-    ) > 1 and len(set(labels[mask])) > 1 else 0
-    db = davies_bouldin_score(X_embed[mask], labels[mask]) if mask.sum(
-    ) > 1 and len(set(labels[mask])) > 1 else 0
+    sil = silhouette_score(X_embed[mask], labels[mask]) if mask.sum() > 1 and len(set(labels[mask])) > 1 else 0
+    ch = calinski_harabasz_score(X_embed[mask], labels[mask]) if mask.sum() > 1 and len(set(labels[mask])) > 1 else 0
+    db = davies_bouldin_score(X_embed[mask], labels[mask]) if mask.sum() > 1 and len(set(labels[mask])) > 1 else 0
     ari = adjusted_rand_score(gt_labels[mask], labels[mask])
     nmi = normalized_mutual_info_score(gt_labels[mask], labels[mask])
     vm = v_measure_score(gt_labels[mask], labels[mask])
@@ -327,8 +314,7 @@ def compute_all_metrics(labels, X_embed, gt_labels, km36_labels, X_in):
 all_metrics = {}
 for name in results:
     r = results[name]
-    all_metrics[name] = compute_all_metrics(
-        r['labels'], r['X_uc'], gt, r['km36'], r['X_in'])
+    all_metrics[name] = compute_all_metrics(r['labels'], r['X_uc'], gt, r['km36'], r['X_in'])
 
 # ── Print comparison table ──
 methods = list(all_metrics.keys())
@@ -368,8 +354,7 @@ for label, key, fmt in rows:
         continue
     line = f'{label:<28}'
     vals = [all_metrics[m][key] for m in methods]
-    best_idx = np.argmax(
-        vals) if fmt != 'f' or key != 'db' else np.argmin(vals)
+    best_idx = np.argmax(vals) if fmt != 'f' or key != 'db' else np.argmin(vals)
     for i, v in enumerate(vals):
         if fmt == 'f':
             s = f'{v:.4f}'
@@ -392,8 +377,7 @@ ari_winner = max(all_metrics, key=lambda m: all_metrics[m]['ari'])
 pur_winner = max(all_metrics, key=lambda m: all_metrics[m]['mean_pur'])
 print(f'  Best by NMI:    {nmi_winner} ({all_metrics[nmi_winner]["nmi"]:.4f})')
 print(f'  Best by ARI:    {ari_winner} ({all_metrics[ari_winner]["ari"]:.4f})')
-print(
-    f'  Best by Purity: {pur_winner} ({all_metrics[pur_winner]["mean_pur"]:.1%})')
+print(f'  Best by Purity: {pur_winner} ({all_metrics[pur_winner]["mean_pur"]:.1%})')
 
 
 sns.set_theme(style='whitegrid', font_scale=1.1)
@@ -410,8 +394,7 @@ for i, name in enumerate(methods):
     for cid in range(nc):
         m = labels == cid
         colors[m] = matplotlib.colors.to_hex(cmap(cid % 20))  # type: ignore
-    axes[i].scatter(X_2d[:, 0], X_2d[:, 1], c=colors,
-                    alpha=0.35, s=6, edgecolors='none')
+    axes[i].scatter(X_2d[:, 0], X_2d[:, 1], c=colors, alpha=0.35, s=6, edgecolors='none')
     m = all_metrics[name]
     axes[i].set_title(
         f'{name}\n{nc} clusters | NMI={m["nmi"]:.3f} | Pur={m["mean_pur"]:.0%}', fontsize=10, fontweight='bold'
@@ -422,14 +405,11 @@ for i, name in enumerate(methods):
 
 # Ground truth
 X_2d_gt = results[methods[0]]['X_2d']
-axes[4].scatter(X_2d_gt[:, 0], X_2d_gt[:, 1], c=df['_gt_label'],
-                cmap='tab20', alpha=0.35, s=6, edgecolors='none')
-axes[4].set_title('Ground Truth\n(36 hidden prompts)',
-                  fontsize=10, fontweight='bold')
+axes[4].scatter(X_2d_gt[:, 0], X_2d_gt[:, 1], c=df['_gt_label'], cmap='tab20', alpha=0.35, s=6, edgecolors='none')
+axes[4].set_title('Ground Truth\n(36 hidden prompts)', fontsize=10, fontweight='bold')
 axes[4].set_xlabel('UMAP-1')
 
-fig.suptitle('4-Method Comparison: Blind Clustering vs Ground Truth',
-             fontsize=14, fontweight='bold', y=1.03)
+fig.suptitle('4-Method Comparison: Blind Clustering vs Ground Truth', fontsize=14, fontweight='bold', y=1.03)
 
 fig.suptitle(
     'Head-to-Head: All 4 Methods',
@@ -438,8 +418,7 @@ fig.suptitle(
     y=1.03,
 )
 plt.tight_layout()
-fig.savefig(str(FIG_DIR / "head_to_head_all_4_methods.png"),
-            dpi=300, bbox_inches="tight")
+fig.savefig(str(FIG_DIR / 'head_to_head_all_4_methods.png'), dpi=300, bbox_inches='tight')
 plt.show()
 plt.close(fig)
 
@@ -460,14 +439,12 @@ for i, name in enumerate(methods):
 
     cids = sorted(pm.keys(), key=lambda c: pm[c]['purity'], reverse=True)
     ps = [pm[c]['purity'] for c in cids]
-    colors = ['#4CAF50' if p >= 0.7 else '#FF9800' if p >=
-              0.3 else '#f44336' for p in ps]
+    colors = ['#4CAF50' if p >= 0.7 else '#FF9800' if p >= 0.3 else '#f44336' for p in ps]
 
     axes[i].bar(range(len(cids)), ps, color=colors, edgecolor='white', lw=0.5)
     hi = sum(1 for p in ps if p >= 0.7)
     lo = sum(1 for p in ps if p < 0.3)
-    axes[i].set_title(
-        f'{name} — {hi} high-purity, {lo} mixed (mean={np.mean(ps):.2f})', fontweight='bold')
+    axes[i].set_title(f'{name} — {hi} high-purity, {lo} mixed (mean={np.mean(ps):.2f})', fontweight='bold')
     axes[i].set_ylabel('Purity')
     axes[i].set_xticks(range(len(cids)))
     axes[i].set_xticklabels([f'C{c}' for c in cids], fontsize=5, rotation=90)
@@ -488,8 +465,7 @@ fig.suptitle(
     fontweight='bold',
 )
 plt.tight_layout()
-fig.savefig(str(FIG_DIR / "cluster_purity_all_methods.png"),
-            dpi=300, bbox_inches="tight")
+fig.savefig(str(FIG_DIR / 'cluster_purity_all_methods.png'), dpi=300, bbox_inches='tight')
 plt.show()
 plt.close(fig)
 
@@ -501,8 +477,7 @@ w = 0.18
 # Panel 1: External metrics (HDBSCAN)
 for j, (key, label) in enumerate([('ari', 'ARI'), ('nmi', 'NMI'), ('vm', 'V-Meas')]):
     vals = [all_metrics[m][key] for m in methods]
-    axes[0].bar(x_methods + j * w - w, vals, w,
-                label=label, edgecolor='white', alpha=0.85)
+    axes[0].bar(x_methods + j * w - w, vals, w, label=label, edgecolor='white', alpha=0.85)
 axes[0].set_title('HDBSCAN — External Metrics', fontweight='bold')
 axes[0].set_xticks(x_methods)
 axes[0].set_xticklabels(methods, rotation=15)
@@ -512,8 +487,7 @@ axes[0].set_ylabel('Score')
 # Panel 2: Purity
 for j, (key, label) in enumerate([('mean_pur', 'Mean'), ('wt_pur', 'Weighted')]):
     vals = [all_metrics[m][key] for m in methods]
-    axes[1].bar(x_methods + j * w - w / 2, vals, w,
-                label=label, edgecolor='white', alpha=0.85)
+    axes[1].bar(x_methods + j * w - w / 2, vals, w, label=label, edgecolor='white', alpha=0.85)
 axes[1].set_title('HDBSCAN — Purity', fontweight='bold')
 axes[1].set_xticks(x_methods)
 axes[1].set_xticklabels(methods, rotation=15)
@@ -523,16 +497,14 @@ axes[1].set_ylabel('Purity')
 # Panel 3: KMeans-36
 for j, (key, label) in enumerate([('km_ari', 'ARI'), ('km_nmi', 'NMI')]):
     vals = [all_metrics[m][key] for m in methods]
-    axes[2].bar(x_methods + j * w - w / 2, vals, w,
-                label=label, edgecolor='white', alpha=0.85)
+    axes[2].bar(x_methods + j * w - w / 2, vals, w, label=label, edgecolor='white', alpha=0.85)
 axes[2].set_title('KMeans-36 — External Metrics', fontweight='bold')
 axes[2].set_xticks(x_methods)
 axes[2].set_xticklabels(methods, rotation=15)
 axes[2].legend()
 axes[2].set_ylabel('Score')
 
-fig.suptitle('Head-to-Head: All 4 Methods',
-             fontsize=14, fontweight='bold', y=1.03)
+fig.suptitle('Head-to-Head: All 4 Methods', fontsize=14, fontweight='bold', y=1.03)
 plt.tight_layout()
 plt.show()
 
@@ -579,22 +551,17 @@ for cid in sorted(set(labels)):
         fontsize=5,
         fontweight='bold',
         ha='center',
-        bbox=dict(boxstyle='round,pad=0.2', fc='white',
-                  alpha=0.7, ec='gray', lw=0.5),
+        bbox=dict(boxstyle='round,pad=0.2', fc='white', alpha=0.7, ec='gray', lw=0.5),
     )
 
-ax.set_title(f'{best} Topic Map — Investigator View',
-             fontsize=14, fontweight='bold')
-ax.legend(fontsize=4.5, loc='center left',
-          bbox_to_anchor=(1, 0.5), ncol=2, framealpha=0.9)
+ax.set_title(f'{best} Topic Map — Investigator View', fontsize=14, fontweight='bold')
+ax.legend(fontsize=4.5, loc='center left', bbox_to_anchor=(1, 0.5), ncol=2, framealpha=0.9)
 plt.tight_layout()
-fig.savefig(str(FIG_DIR / "best_method_topic_map.png"),
-            dpi=300, bbox_inches="tight")
+fig.savefig(str(FIG_DIR / 'best_method_topic_map.png'), dpi=300, bbox_inches='tight')
 plt.show()
 plt.close()
 
-export = df[['convo_id', 'num_messages',
-             'num_users', 'word_count', '_gt_prompt']].copy()
+export = df[['convo_id', 'num_messages', 'num_users', 'word_count', '_gt_prompt']].copy()
 for name in results:
     safe = name.lower().replace('-', '_').replace(' ', '_')
     export[f'{safe}_hdbscan'] = results[name]['labels']
