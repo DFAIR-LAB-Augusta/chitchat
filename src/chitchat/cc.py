@@ -4,6 +4,7 @@ import re
 import time
 
 from collections import Counter
+from pathlib import Path
 
 import chitchat_dataset as ccc
 import hdbscan
@@ -31,6 +32,9 @@ from sklearn.metrics import (
     v_measure_score,
 )
 from sklearn.preprocessing import normalize
+
+FIG_DIR = Path("./figs")
+FIG_DIR.mkdir(parents=True, exist_ok=True)
 
 os.environ['TF_CPP_MIN_LOG_LEVEL'] = '3'
 # Force CPU for embeddings (more stable)
@@ -426,8 +430,18 @@ axes[4].set_xlabel('UMAP-1')
 
 fig.suptitle('4-Method Comparison: Blind Clustering vs Ground Truth',
              fontsize=14, fontweight='bold', y=1.03)
+
+fig.suptitle(
+    'Head-to-Head: All 4 Methods',
+    fontsize=14,
+    fontweight='bold',
+    y=1.03,
+)
 plt.tight_layout()
+fig.savefig(str(FIG_DIR / "head_to_head_all_4_methods.png"),
+            dpi=300, bbox_inches="tight")
 plt.show()
+plt.close(fig)
 
 
 fig, axes = plt.subplots(4, 1, figsize=(16, 16))
@@ -468,10 +482,16 @@ for i, name in enumerate(methods):
         loc='upper right',
     )
 
-fig.suptitle('Cluster Purity — All Methods vs Hidden Prompts',
-             fontsize=14, fontweight='bold')
+fig.suptitle(
+    'Cluster Purity — All Methods vs Hidden Prompts',
+    fontsize=14,
+    fontweight='bold',
+)
 plt.tight_layout()
+fig.savefig(str(FIG_DIR / "cluster_purity_all_methods.png"),
+            dpi=300, bbox_inches="tight")
 plt.show()
+plt.close(fig)
 
 fig, axes = plt.subplots(1, 3, figsize=(20, 6))
 colors = ['#2196F3', '#4CAF50', '#FF9800', '#9C27B0']
@@ -568,8 +588,10 @@ ax.set_title(f'{best} Topic Map — Investigator View',
 ax.legend(fontsize=4.5, loc='center left',
           bbox_to_anchor=(1, 0.5), ncol=2, framealpha=0.9)
 plt.tight_layout()
+fig.savefig(str(FIG_DIR / "best_method_topic_map.png"),
+            dpi=300, bbox_inches="tight")
 plt.show()
-
+plt.close()
 
 export = df[['convo_id', 'num_messages',
              'num_users', 'word_count', '_gt_prompt']].copy()
